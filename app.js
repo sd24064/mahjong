@@ -113,4 +113,150 @@ function createRoom() {
   peer = new Peer(PREFIX + roomNum);
 
   peer.on('open', () => {
-    setStatus
+    setStatus(`親機として待機中（部屋: ${roomNum} / 1/4人）`);
+    startHeartbeat();
+  });
+
+  peer.on('connection', (conn) => {
+    // 1. 接続が来た瞬間に定員（親1 + 子3 = 4人）をチェック
+    if (getActiveMemberCount() >= 4) {
+      const reject = () => {
+        conn.send({ type: 'FULL' });
+        setTimeout(() => conn.close(), 200);
+      };
+      if (conn.open) reject();
+      else conn.on('open', reject);
+      return;
+    }
+
+    // 2. 定員内なら即リストに登録してカウントを増やす
+    clientConns.push(conn);
+    setStatus(`部屋 ${roomNum} 接続中（${getActiveMemberCount()}/4人）`);
+
+    const onReady = () => {
+      conn.send({ type: 'SYNC', values: rawValues });
+    };
+    if (conn.open) onReady();
+    else conn.on('open', onReady);
+
+    conn.on('data', (data) => {
+      if (data.type === 'SYNC') {
+        rawValues = data.values;
+        renderBoard();
+        broadcastFromHost(rawValues, conn);
+      }
+    });
+
+    conn.on('close', () => {
+      setStatus(`部屋 ${roomNum} 接続中（${getActiveMemberCount()}/4人）`);
+    });
+  });
+
+  peer.on('error', (err) => {
+    if (err.type === 'unavailable-id') {
+      setStatus('エラー: その部屋番号はすでに使われています');
+    } else {
+      setStatus(`エラー: ${err.type}`);
+    }
+  });
+}
+
+// 子機として部屋に参加する
+function joinRoom() {
+  const roomNum = document.getElementById('room-id-input').value.trim();
+  if (!roomNum) return alert('部屋番号を入力してください');
+
+  if (!isHost && hostConn && hostConn.open) {
+    return alert('すでに部屋に参加しています');
+  }
+
+  cleanupPeer();
+  isHost = false;
+
+  peer = new Peer();
+
+  peer.on('open', () => {
+    setStatus('親機に接続中...');
+    hostConn = peer.connect(PREFIX + roomNum);
+
+    hostConn.on('open', () => {
+      setStatus(`部屋 ${roomNum} に参加中！`);
+      startHeartbeat();
+    });
+
+    hostConn.on('data', (data) => {
+      if (data.type === 'SYNC') {
+        rawValues = data.values;
+        renderBoard();
+      } else if (data.type === 'FULL') {
+        alert('この部屋はすでに満員（4人）です！');
+        cleanupPeer();
+        setStatus('満員のため入室できませんでした');
+      }
+    });
+
+    hostConn.on('close', () => {
+      setStatus('親機との接続が切れました');
+      stopHeartbeat();
+    });
+  });
+
+  peer.on('error', (err) => {
+    setStatus(`接続エラー: ${err.type}`);
+  });
+}
+
+function syncScores(values) {
+  if (isHost) {
+    broadcastFromHost(values, null);
+  } else if (hostConn && hostConn.open) {
+    hostConn.send({ type: 'SYNC', values });
+  }
+}
+
+function broadcastFromHost(values, excludeConn) {
+  clientConns = clientConns.filter(c => c && c.open);
+  clientConns.forEach(conn => {
+    if (conn !== excludeConn) {
+      conn.send({ type: 'SYNC', values });
+    }
+  });
+}
+
+// 既存接続のクリーンアップ
+function cleanupPeer() {
+  stopHeartbeat();
+  if (hostConn) {
+    hostConn.close();
+    hostConn = null;
+  }
+  clientConns.forEach(c => c && c.close());
+  clientConns = [];
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+}
+
+// 15秒ごとに空データを送って無通信切断を防ぐ
+function startHeartbeat() {
+  stopHeartbeat();
+  pingInterval = setInterval(() => {
+    if (isHost) {
+      clientConns = clientConns.filter(c => c && c.open);
+      clientConns.forEach(c => c.send({ type: 'PING' }));
+    } else if (hostConn && hostConn.open) {
+      hostConn.send({ type: 'PING' });
+    }
+  }, 15000);
+}
+
+function stopHeartbeat() {
+  if (pingInterval) {
+    clearInterval(pingInterval);
+    pingInterval = null;
+  }
+}
+
+// 初期描画
+renderBoard();
