@@ -82,8 +82,6 @@ function resetScores() {
   syncScores(rawValues);
 }
 
-// --- P2P 同期処理 ---
-
 // --- P2P 同期処理（4人制限＋二重接続防止版） ---
 
 let pingInterval = null;
