@@ -82,7 +82,7 @@ function resetScores() {
   syncScores(rawValues);
 }
 
-// --- P2P 同期処理（4人制限＋二重接続防止版） ---
+// --- P2P 同期処理（4人制限・確実版） ---
 
 let pingInterval = null;
 
@@ -90,10 +90,11 @@ function setStatus(msg) {
   document.getElementById('p2p-status').textContent = msg;
 }
 
-// 死んでいるコネクションを掃除して、現在の参加人数（親含む）を返す
+// 切れている接続を掃除して、現在の合計人数（親含む）を返す
 function getActiveMemberCount() {
-  clientConns = clientConns.filter(c => c && c.open);
-  return 1 + clientConns.length; // 親(1) + 有効な子機数
+  // open になっているか、まだ接続処理中（peerConnection生きている）のものを残す
+  clientConns = clientConns.filter(c => c && (c.open || (c.peerConnection && c.peerConnection.connectionState !== 'closed' && c.peerConnection.connectionState !== 'failed')));
+  return 1 + clientConns.length;
 }
 
 // 親機として部屋を作る
@@ -113,22 +114,26 @@ function createRoom() {
   });
 
   peer.on('connection', (conn) => {
-    conn.on('open', () => {
-      // すでに満員（親1 + 子3 = 4人）なら拒否して切断
-      const currentCount = getActiveMemberCount();
-      if (currentCount >= 4) {
+    // 1. 接続が来た瞬間に定員（親1 + 子3 = 4人）をチェック
+    if (getActiveMemberCount() >= 4) {
+      const reject = () => {
         conn.send({ type: 'FULL' });
         setTimeout(() => conn.close(), 200);
-        return;
-      }
+      };
+      if (conn.open) reject();
+      else conn.on('open', reject);
+      return;
+    }
 
-      clientConns.push(conn);
-      const totalMembers = getActiveMemberCount();
-      setStatus(`部屋 ${roomNum} 接続中（${totalMembers}/4人）`);
+    // 2. 定員内なら即リストに登録してカウントを増やす
+    clientConns.push(conn);
+    setStatus(`部屋 ${roomNum} 接続中（${getActiveMemberCount()}/4人）`);
 
-      // 現在の点数を送信
+    const onReady = () => {
       conn.send({ type: 'SYNC', values: rawValues });
-    });
+    };
+    if (conn.open) onReady();
+    else conn.on('open', onReady);
 
     conn.on('data', (data) => {
       if (data.type === 'SYNC') {
@@ -139,8 +144,7 @@ function createRoom() {
     });
 
     conn.on('close', () => {
-      const totalMembers = getActiveMemberCount();
-      setStatus(`部屋 ${roomNum} 接続中（${totalMembers}/4人）`);
+      setStatus(`部屋 ${roomNum} 接続中（${getActiveMemberCount()}/4人）`);
     });
   });
 
@@ -158,7 +162,6 @@ function joinRoom() {
   const roomNum = document.getElementById('room-id-input').value.trim();
   if (!roomNum) return alert('部屋番号を入力してください');
 
-  // すでに同じ部屋に接続済みなら二重接続を防ぐ
   if (!isHost && hostConn && hostConn.open) {
     return alert('すでに部屋に参加しています');
   }
@@ -197,52 +200,6 @@ function joinRoom() {
   peer.on('error', (err) => {
     setStatus(`接続エラー: ${err.type}`);
   });
-}
-
-function syncScores(values) {
-  if (isHost) {
-    broadcastFromHost(values, null);
-  } else if (hostConn && hostConn.open) {
-    hostConn.send({ type: 'SYNC', values });
-  }
-}
-
-function broadcastFromHost(values, excludeConn) {
-  clientConns = clientConns.filter(c => c && c.open);
-  clientConns.forEach(conn => {
-    if (conn !== excludeConn) {
-      conn.send({ type: 'SYNC', values });
-    }
-  });
-}
-
-// 既存接続のクリーンアップ
-function cleanupPeer() {
-  stopHeartbeat();
-  if (hostConn) { hostConn.close(); hostConn = null; }
-  clientConns.forEach(c => c && c.close());
-  clientConns = [];
-  if (peer) { peer.destroy(); peer = null; }
-}
-
-// 15秒ごとに空データを送って無通信切断を防ぐ
-function startHeartbeat() {
-  stopHeartbeat();
-  pingInterval = setInterval(() => {
-    if (isHost) {
-      clientConns = clientConns.filter(c => c && c.open);
-      clientConns.forEach(c => c.send({ type: 'PING' }));
-    } else if (hostConn && hostConn.open) {
-      hostConn.send({ type: 'PING' });
-    }
-  }, 15000);
-}
-
-function stopHeartbeat() {
-  if (pingInterval) {
-    clearInterval(pingInterval);
-    pingInterval = null;
-  }
 }
 
 // 初期描画
