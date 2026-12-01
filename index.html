@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>麻雀 点数・点差表示</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#1b4332">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>麻雀 点数・点差</h1>
+      <div class="total-bar">合計: <span id="total-score">100,000</span> 点</div>
+
+      <!-- P2P 接続パネル -->
+      <div class="p2p-panel">
+        <div id="p2p-setup">
+          <input type="text" id="room-id-input" placeholder="部屋番号(例: 1234)" maxlength="8">
+          <button onclick="createRoom()">部屋を作る(親)</button>
+          <button onclick="joinRoom()">参加する(子)</button>
+        </div>
+        <div id="p2p-status" class="status-text">オフライン（単独モード）</div>
+      </div>
+    </header>
+
+    <main class="board">
+      <!-- 画面上部（対面位置: pos = 2） -->
+      <div class="player-card top" id="card-pos-2">
+        <div class="seat-header">
+          <span class="wind" id="wind-pos-2">西家（対面）</span>
+          <button class="me-btn" onclick="rotateToPos(2)">自分にする</button>
+        </div>
+        <div class="input-wrap">
+          <input type="number" class="score-input" id="input-pos-2" value="250" oninput="onPosInput(2)">
+          <span class="unit">00</span>
+        </div>
+        <div class="diff" id="diff-pos-2">±0</div>
+      </div>
+
+      <div class="middle-row">
+        <!-- 画面左側（上家位置: pos = 3） -->
+        <div class="player-card left" id="card-pos-3">
+          <div class="seat-header">
+            <span class="wind" id="wind-pos-3">北家（上家）</span>
+            <button class="me-btn" onclick="rotateToPos(3)">自分にする</button>
+          </div>
+          <div class="input-wrap">
+            <input type="number" class="score-input" id="input-pos-3" value="250" oninput="onPosInput(3)">
+            <span class="unit">00</span>
+          </div>
+          <div class="diff" id="diff-pos-3">±0</div>
+        </div>
+
+        <!-- 画面右側（下家位置: pos = 1） -->
+        <div class="player-card right" id="card-pos-1">
+          <div class="seat-header">
+            <span class="wind" id="wind-pos-1">南家（下家）</span>
+            <button class="me-btn" onclick="rotateToPos(1)">自分にする</button>
+          </div>
+          <div class="input-wrap">
+            <input type="number" class="score-input" id="input-pos-1" value="250" oninput="onPosInput(1)">
+            <span class="unit">00</span>
+          </div>
+          <div class="diff" id="diff-pos-1">±0</div>
+        </div>
+      </div>
+
+      <!-- 画面下部（自家位置: pos = 0 / 常に自分がここに表示される） -->
+      <div class="player-card bottom is-me" id="card-pos-0">
+        <div class="seat-header">
+          <span class="wind" id="wind-pos-0">東家（自分）</span>
+          <span class="me-badge">自分</span>
+        </div>
+        <div class="input-wrap">
+          <input type="number" class="score-input" id="input-pos-0" value="250" oninput="onPosInput(0)">
+          <span class="unit">00</span>
+        </div>
+        <div class="diff" id="diff-pos-0">基準</div>
+      </div>
+    </main>
+
+    <button class="reset-btn" onclick="resetScores()">25,000点持ちにリセット</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: sans-serif;
+}
+
+body {
+  background-color: #1b4332;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+header h1 {
+  font-size: 1rem;
+  margin-bottom: 4px;
+}
+
+.total-bar {
+  font-size: 0.9rem;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 4px 12px;
+  border-radius: 12px;
+  display: inline-block;
+}
+
+.total-bar.error {
+  background: #d00000;
+}
+
+.p2p-panel {
+  margin-top: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 8px;
+  border-radius: 8px;
+}
+
+#p2p-setup {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+
+#p2p-setup input {
+  width: 130px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.85rem;
+}
+
+#p2p-setup button {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 6px;
+  background: #40916c;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.status-text {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #b7e4c7;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.middle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.player-card {
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 10px;
+  text-align: center;
+}
+
+.player-card.top,
+.player-card.bottom {
+  width: 75%;
+  margin: 0 auto;
+}
+
+.player-card.is-me {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.18);
+}
+
+.seat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.me-btn {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: #fff;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.me-badge {
+  background: #ffd166;
+  color: #000;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  background: #fff;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.score-input {
+  width: 70%;
+  font-size: 1.4rem;
+  font-weight: bold;
+  text-align: right;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #111;
+}
+
+.unit {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #555;
+  margin-left: 2px;
+}
+
+.diff {
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+.diff.plus {
+  color: #80ed99;
+}
+
+.diff.minus {
+  color: #ff758f;
+}
+
+.reset-btn {
+  margin-top: 12px;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
